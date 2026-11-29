@@ -5,6 +5,7 @@
 <br /><br />
 
 [![Play Now](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-38bdf8?style=for-the-badge&logo=githubpages&logoColor=white)](https://mr-farooqi.github.io/BlockBurst-Game/)
+[![Android APK](https://img.shields.io/badge/Android%20APK-Ready%20to%20Install-34d399?style=for-the-badge&logo=android&logoColor=white)](./BlockBurst.apk)
 [![Pure Vanilla JS](https://img.shields.io/badge/Vanilla%20JS-Zero%20Dependencies-34d399?style=for-the-badge&logo=javascript&logoColor=0f172a)](./index.html)
 [![Single File](https://img.shields.io/badge/Single%20File-index.html-a78bfa?style=for-the-badge&logo=html5&logoColor=white)](./index.html)
 [![Mobile & Desktop](https://img.shields.io/badge/Touch%20%2B%20Mouse-Responsive%20UI-fbbf24?style=for-the-badge)](#controls--shortcuts)
@@ -105,6 +106,11 @@ BlockBurst Game/
 1. Push this repository to GitHub (`main` branch).
 2. Open **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`**.
 3. Play live at: **`https://mr-farooqi.github.io/BlockBurst-Game/`**
+
+### Option 3: Android APK (Direct Mobile Install)
+- Direct APK file is ready in the repository: [`BlockBurst.apk`](./BlockBurst.apk)
+- Transfer it to your Android phone via USB, WhatsApp, or Google Drive, tap to install, and enjoy offline 60fps gameplay!
+- Package: `com.farooqi.blockburst` (Android 7.0+ / API 24–35)
 
 ---
 

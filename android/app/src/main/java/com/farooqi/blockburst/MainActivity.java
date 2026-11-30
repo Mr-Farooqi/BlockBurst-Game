@@ -2,13 +2,16 @@ package com.farooqi.blockburst;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -54,12 +57,40 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Custom identifier so JS can detect native APK mode instantly
+        settings.setUserAgentString(settings.getUserAgentString() + " BlockBurstAPK/2");
+
+        // Native JS Interface for status, version checking & external links
+        webView.addJavascriptInterface(new WebAppInterface(this), "AndroidApp");
+
+        // Download listener for direct APK update downloads
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not open download link", Toast.LENGTH_SHORT).show();
+            }
+        });
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
                 isLoaded = true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request != null && request.getUrl() != null ? request.getUrl().toString() : null;
+                if (url != null && (url.endsWith(".apk") || (!url.startsWith(LIVE_URL) && !urlIsLocal(url)))) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        startActivity(intent);
+                        return true;
+                    } catch (Exception ignored) {}
+                }
+                return false;
             }
 
             @Override
@@ -156,5 +187,37 @@ public class MainActivity extends Activity {
             webView.destroy();
         }
         super.onDestroy();
+    }
+
+    public static class WebAppInterface {
+        private final Context mContext;
+
+        public WebAppInterface(Context c) {
+            mContext = c;
+        }
+
+        @JavascriptInterface
+        public boolean isNativeApp() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public int getVersionCode() {
+            return 2;
+        }
+
+        @JavascriptInterface
+        public String getVersionName() {
+            return "1.1.0";
+        }
+
+        @JavascriptInterface
+        public void openExternalUrl(String url) {
+            if (url == null || url.isEmpty()) return;
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                mContext.startActivity(intent);
+            } catch (Exception ignored) {}
+        }
     }
 }

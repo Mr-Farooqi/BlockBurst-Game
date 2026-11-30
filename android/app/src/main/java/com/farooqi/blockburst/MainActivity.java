@@ -1,20 +1,29 @@
 package com.farooqi.blockburst;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private static final String LIVE_URL = "https://mr-farooqi.github.io/BlockBurst-Game/";
+    private static final String OFFLINE_URL = "file:///android_asset/index.html";
+
     private WebView webView;
     private long lastBackPressTime = 0;
+    private boolean isLoaded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,17 +53,61 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                isLoaded = true;
+            }
 
-        webView.loadUrl("file:///android_asset/index.html");
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                // If live URL fails or is unreachable, seamlessly fall back to local offline assets
+                if (request != null && request.isForMainFrame() && !urlIsLocal(view.getUrl())) {
+                    view.loadUrl(OFFLINE_URL);
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                if (!urlIsLocal(failingUrl)) {
+                    view.loadUrl(OFFLINE_URL);
+                }
+            }
+
+            private boolean urlIsLocal(String url) {
+                return url != null && url.startsWith("file:///android_asset/");
+            }
+        });
+
+        // Online-first with automatic offline fallback:
+        // When online, loads live GitHub Pages version so any future logo/game updates appear automatically!
+        // When offline, immediately loads local bundled assets without waiting.
+        if (isOnline()) {
+            webView.loadUrl(LIVE_URL);
+        } else {
+            webView.loadUrl(OFFLINE_URL);
+        }
+
         setContentView(webView);
+    }
+
+    private boolean isOnline() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                NetworkInfo net = cm.getActiveNetworkInfo();
+                return net != null && net.isConnected();
+            }
+        } catch (Exception ignored) {}
+        return false;
     }
 
     @Override
     public void onBackPressed() {
-        // First try to pause in-game if playing
+        // Pause in-game if playing
         webView.evaluateJavascript(
             "(() => { if (window.__BLOCK_BLAST__) { " +
             "  const st = window.__BLOCK_BLAST__.getState(); " +
